@@ -13,9 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,12 +28,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.manekelsa.data.model.AvailabilityStatus
 import com.example.manekelsa.data.model.Booking
+import com.example.manekelsa.data.model.Review
+import com.example.manekelsa.ui.components.GlassCard
 import com.example.manekelsa.ui.components.ManeKelsaPrimaryButton
 import com.example.manekelsa.ui.components.ManeKelsaTextField
+import com.example.manekelsa.ui.components.StatusBadge
 import com.example.manekelsa.ui.theme.*
 import com.example.manekelsa.viewmodel.*
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,23 +48,31 @@ fun WorkerDetailScreen(
     onBackClick: () -> Unit,
     onNavigateToChat: (String, String) -> Unit,
     workerViewModel: WorkerViewModel = viewModel(),
-    ratingViewModel: RatingViewModel = viewModel(),
+    ratingViewModel: ReviewViewModel = viewModel(),
     authViewModel: AuthViewModel = viewModel(),
     bookingViewModel: BookingViewModel = viewModel(),
-    chatViewModel: ChatViewModel = viewModel()
+    chatViewModel: ChatViewModel = viewModel(),
+    aiViewModel: AiViewModel = viewModel()
 ) {
     val workerProfile by workerViewModel.getWorkerProfile(workerId).collectAsState(initial = null)
     val user by authViewModel.user.collectAsState()
-    val ratingState by ratingViewModel.ratingState.collectAsState()
+    val reviewState by ratingViewModel.reviewState.collectAsState()
     val bookingState by bookingViewModel.bookingState.collectAsState()
+    val reviews by ratingViewModel.getReviews(workerId).collectAsState(initial = emptyList())
+    val aiTips by aiViewModel.aiTips.collectAsState()
+    
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showRatingDialog by remember { mutableStateOf(false) }
     var showBookingDialog by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(ratingState) {
-        if (ratingState is RatingState.Success) {
-            Toast.makeText(context, "Rating added!", Toast.LENGTH_SHORT).show()
+    LaunchedEffect(workerProfile) {
+        workerProfile?.let { aiViewModel.fetchProfileTips(it.skillCategory) }
+    }
+
+    LaunchedEffect(reviewState) {
+        if (reviewState is ReviewState.Success) {
+            Toast.makeText(context, "Review added!", Toast.LENGTH_SHORT).show()
             showRatingDialog = false
             ratingViewModel.resetState()
         }
@@ -75,28 +87,30 @@ fun WorkerDetailScreen(
     }
 
     if (showRatingDialog) {
-        RatingDialog(
+        AdvancedRatingDialog(
             onDismiss = { showRatingDialog = false },
             onSubmit = { rating, comment ->
-                user?.let { ratingViewModel.addRating(workerId, it.name, rating, comment) }
+                user?.let { ratingViewModel.addReview(workerId, it.uid, it.name, rating, comment) }
             },
-            isLoading = ratingState is RatingState.Loading
+            isLoading = reviewState is ReviewState.Loading
         )
     }
 
     if (showBookingDialog) {
-        BookingDialog(
+        AdvancedBookingDialog(
             onDismiss = { showBookingDialog = false },
-            onSubmit = { description, date ->
+            onSubmit = { description, date, time ->
                 user?.let {
                     val booking = Booking(
-                        residentUid = it.uid,
-                        residentName = it.name,
-                        workerUid = workerId,
+                        customerId = it.uid,
+                        customerName = it.name,
+                        workerId = workerId,
                         workerName = workerProfile?.name ?: "",
                         serviceType = workerProfile?.skillCategory ?: "",
                         description = description,
-                        bookingDate = date
+                        bookingDate = date,
+                        bookingTime = time,
+                        locality = workerProfile?.locality ?: ""
                     )
                     bookingViewModel.requestBooking(booking)
                 }
@@ -108,7 +122,7 @@ fun WorkerDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Worker Profile", color = Color.White) },
+                title = { Text("Profile Details", fontWeight = FontWeight.Bold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -137,65 +151,103 @@ fun WorkerDetailScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(24.dp)
             ) {
-                if (profile.photoUrl.isNotEmpty()) {
-                    AsyncImage(
-                        model = profile.photoUrl,
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Surface(modifier = Modifier.size(120.dp), shape = CircleShape, color = CardDark) {
-                        Icon(Icons.Default.Person, null, modifier = Modifier.padding(32.dp), tint = Color.Gray)
+                // Large Profile Photo with Glass Frame
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    GlassCard(cornerRadius = 100.dp, borderWidth = 2.dp) {
+                        if (profile.photoUrl.isNotEmpty()) {
+                            AsyncImage(
+                                model = profile.photoUrl,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(160.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Surface(modifier = Modifier.size(160.dp), shape = CircleShape, color = CardDark) {
+                                Icon(Icons.Default.Person, null, modifier = Modifier.padding(40.dp), tint = Color.Gray)
+                            }
+                        }
                     }
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                Text(text = profile.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text(text = profile.skillCategory, color = MaterialTheme.colorScheme.primary, fontSize = 18.sp)
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { showRatingDialog = true }
-                ) {
-                    Icon(Icons.Default.Star, null, tint = GoldAccent, modifier = Modifier.size(20.dp))
-                    Text(text = " ${String.format("%.1f", profile.averageRating)} (${profile.totalRatings} reviews)", color = Color.White)
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = CardDark)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "About", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(text = profile.bio.ifEmpty { "No bio provided." }, color = Color.White.copy(alpha = 0.7f))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Location", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(text = profile.locality, color = Color.White.copy(alpha = 0.7f))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Contact", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(text = profile.phoneNumber, color = Color.White.copy(alpha = 0.7f))
-                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(text = profile.name, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(text = profile.skillCategory, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StatusBadge(profile.availabilityStatus)
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    DetailStatItem("Rating", String.format("%.1f", profile.averageRating), Icons.Default.Star, GoldAccent)
+                    DetailStatItem("Exp", "${profile.experienceYears}Y", Icons.Default.Work, Color.Cyan)
+                    DetailStatItem("Jobs", profile.completedJobs.toString(), Icons.Default.CheckCircle, SuccessGreen)
                 }
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 
+                // About Section
+                Text(text = "About", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(12.dp))
+                GlassCard(cornerRadius = 24.dp) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = profile.bio.ifEmpty { "No bio provided." },
+                            color = Color.White.copy(alpha = 0.7f),
+                            lineHeight = 22.sp
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = "Location", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(text = profile.locality, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                            }
+                            if (profile.latitude != 0.0) {
+                                IconButton(onClick = {
+                                    val uri = "geo:${profile.latitude},${profile.longitude}?q=${profile.latitude},${profile.longitude}(${profile.name})"
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+                                    context.startActivity(intent)
+                                }) {
+                                    Icon(Icons.Default.Map, null, tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(text = "Contact", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(text = profile.phoneNumber, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // AI Tips Section
+                aiTips?.let { tips ->
+                    Text(text = "Smart Hiring Tips", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    GlassCard(cornerRadius = 24.dp) {
+                        Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Default.AutoAwesome, null, tint = GoldAccent, modifier = Modifier.size(24.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(text = tips, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                
+                // Action Buttons
                 ManeKelsaPrimaryButton(
                     text = "Request Booking",
                     onClick = { showBookingDialog = true },
-                    enabled = profile.availability
+                    enabled = profile.availabilityStatus == AvailabilityStatus.AVAILABLE
                 )
                 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 
                 OutlinedButton(
                     onClick = {
@@ -205,28 +257,35 @@ fun WorkerDetailScreen(
                         context.startActivity(intent)
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f))
                 ) {
-                    Icon(Icons.Default.Call, null)
+                    Icon(Icons.Default.Call, null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Call ${profile.name}")
+                    Text("Call ${profile.name}", color = Color.White)
                 }
                 
-                if (profile.availability) {
-                    Text(
-                        text = "Currently Available",
-                        color = SuccessGreen,
-                        modifier = Modifier.padding(top = 16.dp),
-                        fontWeight = FontWeight.Bold
-                    )
-                } else {
-                    Text(
-                        text = "Currently Busy",
-                        color = Color.Gray,
-                        modifier = Modifier.padding(top = 16.dp),
-                        fontWeight = FontWeight.Bold
-                    )
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Reviews Section
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = "Reviews", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { showRatingDialog = true }) {
+                        Text("Add Review", color = MaterialTheme.colorScheme.primary)
+                    }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                if (reviews.isEmpty()) {
+                    Text("No reviews yet.", color = Color.Gray, modifier = Modifier.padding(bottom = 24.dp))
+                } else {
+                    reviews.forEach { review ->
+                        AdvancedReviewCard(review)
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(40.dp))
             }
         } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = AccentPurple)
@@ -235,45 +294,46 @@ fun WorkerDetailScreen(
 }
 
 @Composable
-fun BookingDialog(
-    onDismiss: () -> Unit,
-    onSubmit: (String, Long) -> Unit,
-    isLoading: Boolean
-) {
-    var description by remember { mutableStateOf("") }
-    // In real app, use DatePicker
-    val date = System.currentTimeMillis() + 86400000 // Mock: Tomorrow
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Request Booking", fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                ManeKelsaTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = "Work Description"
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Requested Date: Tomorrow (Mock)", color = Color.Gray, fontSize = 12.sp)
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSubmit(description, date) },
-                enabled = !isLoading && description.isNotBlank()
-            ) {
-                Text("Submit")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
+fun DetailStatItem(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(24.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = value, color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+        Text(text = label, color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+    }
 }
 
 @Composable
-fun RatingDialog(
+fun AdvancedReviewCard(review: Review) {
+    GlassCard(cornerRadius = 20.dp) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = review.reviewerName, color = Color.White, fontWeight = FontWeight.Bold)
+                Row {
+                    repeat(5) { i ->
+                        Icon(
+                            imageVector = if (i < review.rating) Icons.Default.Star else Icons.Outlined.Star,
+                            contentDescription = null,
+                            tint = GoldAccent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = review.comment, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(review.timestamp)),
+                color = Color.White.copy(alpha = 0.4f),
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun AdvancedRatingDialog(
     onDismiss: () -> Unit,
     onSubmit: (Int, String) -> Unit,
     isLoading: Boolean
@@ -309,15 +369,63 @@ fun RatingDialog(
         confirmButton = {
             Button(
                 onClick = { onSubmit(rating, comment) },
-                enabled = !isLoading && rating > 0
+                enabled = !isLoading && rating > 0,
+                colors = ButtonDefaults.buttonColors(containerColor = AccentPurple)
             ) {
-                Text("Submit")
+                Text("Submit Review")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isLoading) {
                 Text("Cancel")
             }
+        }
+    )
+}
+
+@Composable
+fun AdvancedBookingDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (String, String, String) -> Unit,
+    isLoading: Boolean
+) {
+    var description by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var time by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Request Booking", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ManeKelsaTextField(
+                    value = date,
+                    onValueChange = { date = it },
+                    label = "Date (e.g. 24th Oct)"
+                )
+                ManeKelsaTextField(
+                    value = time,
+                    onValueChange = { time = it },
+                    label = "Time (e.g. 10:00 AM)"
+                )
+                ManeKelsaTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = "Service Description"
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmit(description, date, time) },
+                enabled = !isLoading && description.isNotBlank() && date.isNotBlank() && time.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen)
+            ) {
+                Text("Confirm Request")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

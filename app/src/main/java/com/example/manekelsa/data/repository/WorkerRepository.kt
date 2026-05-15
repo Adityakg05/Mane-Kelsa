@@ -1,5 +1,6 @@
 package com.example.manekelsa.data.repository
 
+import com.example.manekelsa.data.model.AvailabilityStatus
 import com.example.manekelsa.data.model.WorkerProfile
 import com.example.manekelsa.utils.Constants
 import com.google.firebase.database.DataSnapshot
@@ -51,9 +52,18 @@ class WorkerRepository {
         awaitClose { db.child(uid).removeEventListener(listener) }
     }
 
-    suspend fun toggleAvailability(uid: String, available: Boolean): Result<Unit> {
+    suspend fun updateAvailabilityStatus(uid: String, status: AvailabilityStatus): Result<Unit> {
         return try {
-            db.child(uid).child("availability").setValue(available).await()
+            db.child(uid).child("availabilityStatus").setValue(status).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateWorkerProfile(worker: WorkerProfile): Result<Unit> {
+        return try {
+            db.child(worker.uid).setValue(worker).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

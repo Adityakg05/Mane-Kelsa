@@ -18,14 +18,14 @@ class BookingViewModel : ViewModel() {
     fun requestBooking(booking: Booking) {
         _bookingState.value = BookingState.Loading
         viewModelScope.launch {
-            repository.requestBooking(booking)
-                .onSuccess { _bookingState.value = BookingState.Success }
+            repository.createBooking(booking)
+                .onSuccess { _bookingState.value = BookingState.Success(it) }
                 .onFailure { _bookingState.value = BookingState.Error(it.message ?: "Failed to book") }
         }
     }
 
-    fun getBookingsForWorker(workerUid: String) = repository.getBookingsForWorker(workerUid)
-    fun getBookingsForResident(residentUid: String) = repository.getBookingsForResident(residentUid)
+    fun getBookingsForWorker(workerId: String) = repository.getBookingsForWorker(workerId)
+    fun getBookingsForCustomer(customerId: String) = repository.getBookingsForCustomer(customerId)
 
     fun updateStatus(bookingId: String, status: BookingStatus) {
         viewModelScope.launch {
@@ -41,6 +41,6 @@ class BookingViewModel : ViewModel() {
 sealed class BookingState {
     object Idle : BookingState()
     object Loading : BookingState()
-    object Success : BookingState()
+    data class Success(val id: String) : BookingState()
     data class Error(val message: String) : BookingState()
 }

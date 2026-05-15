@@ -65,7 +65,7 @@ fun FavoritesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(favoriteWorkers) { worker ->
-                    WorkerCard(worker = worker, onClick = { onWorkerClick(worker.uid) })
+                    AdvancedWorkerCard(worker = worker, onClick = { onWorkerClick(worker.uid) })
                 }
             }
         }

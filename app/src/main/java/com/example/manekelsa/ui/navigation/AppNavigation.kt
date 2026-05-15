@@ -103,6 +103,15 @@ fun AppNavigation() {
                 }
             )
         }
+        composable(Screen.Favorites.route) {
+            FavoritesScreen(
+                onBack = { navController.popBackStack() },
+                onWorkerClick = { id -> navController.navigate(Screen.WorkerDetail.createRoute(id)) }
+            )
+        }
+        composable(Screen.Admin.route) {
+            AdminScreen(onBack = { navController.popBackStack() })
+        }
         composable(Screen.ChatList.route) {
             ChatListScreen(
                 onBack = { navController.popBackStack() },

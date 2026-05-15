@@ -1,5 +1,6 @@
 package com.example.manekelsa.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,7 +35,7 @@ fun BookingHistoryScreen(
 ) {
     val user by authViewModel.user.collectAsState()
     val bookings by if (user != null) {
-        bookingViewModel.getBookingsForResident(user!!.uid).collectAsState(initial = emptyList())
+        bookingViewModel.getBookingsForCustomer(user!!.uid).collectAsState(initial = emptyList())
     } else {
         remember { mutableStateOf(emptyList<Booking>()) }
     }
@@ -42,7 +43,7 @@ fun BookingHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Booking History", color = Color.White) },
+                title = { Text("Booking History", fontWeight = FontWeight.Bold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -52,19 +53,19 @@ fun BookingHistoryScreen(
             )
         },
         containerColor = SurfaceDark
-    ) { padding ->
+    ) { paddingValues ->
         if (bookings.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.History, null, modifier = Modifier.size(64.dp), tint = Color.Gray)
-                    Text("No bookings yet", color = Color.Gray)
+                    Text("No bookings found.", color = Color.Gray)
                 }
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(bookings) { booking ->
                     HistoryItem(booking)
@@ -78,22 +79,27 @@ fun BookingHistoryScreen(
 fun HistoryItem(booking: Booking) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = CardDark)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = booking.workerName, color = Color.White, fontWeight = FontWeight.Bold)
+                Column {
+                    Text(text = booking.workerName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(text = booking.serviceType, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+                }
                 StatusChip(booking.status)
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = booking.serviceType, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Scheduled: " + SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(booking.bookingDate)),
+                text = "Scheduled for: ${booking.bookingDate} at ${booking.bookingTime}",
                 color = Color.White.copy(alpha = 0.6f),
-                fontSize = 12.sp
+                fontSize = 13.sp
             )
+            if (booking.description.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = booking.description, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+            }
         }
     }
 }
@@ -106,16 +112,13 @@ fun StatusChip(status: BookingStatus) {
         BookingStatus.COMPLETED -> Color.Green
         BookingStatus.REJECTED, BookingStatus.CANCELLED -> Color.Red
     }
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Text(
-            text = status.name,
-            color = color,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    Text(
+        text = status.name,
+        color = color,
+        modifier = Modifier
+            .background(color.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold
+    )
 }

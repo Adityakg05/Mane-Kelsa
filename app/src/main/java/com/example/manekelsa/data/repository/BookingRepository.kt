@@ -14,23 +14,24 @@ import kotlinx.coroutines.tasks.await
 class BookingRepository {
     private val db = FirebaseDatabase.getInstance().getReference("Bookings")
 
-    suspend fun requestBooking(booking: Booking): Result<Unit> {
+    suspend fun createBooking(booking: Booking): Result<String> {
         return try {
             val ref = db.push()
-            val bookingWithId = booking.copy(id = ref.key ?: "")
+            val id = ref.key ?: return Result.failure(Exception("Could not generate ID"))
+            val bookingWithId = booking.copy(id = id)
             ref.setValue(bookingWithId).await()
-            Result.success(Unit)
+            Result.success(id)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    fun getBookingsForWorker(workerUid: String): Flow<List<Booking>> = callbackFlow {
-        val query = db.orderByChild("workerUid").equalTo(workerUid)
+    fun getBookingsForWorker(workerId: String): Flow<List<Booking>> = callbackFlow {
+        val query = db.orderByChild("workerId").equalTo(workerId)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { it.getValue(Booking::class.java) }
-                trySend(list.sortedByDescending { it.timestamp })
+                trySend(list.sortedByDescending { it.createdAt })
             }
             override fun onCancelled(error: DatabaseError) {
                 close(error.toException())
@@ -40,12 +41,12 @@ class BookingRepository {
         awaitClose { query.removeEventListener(listener) }
     }
 
-    fun getBookingsForResident(residentUid: String): Flow<List<Booking>> = callbackFlow {
-        val query = db.orderByChild("residentUid").equalTo(residentUid)
+    fun getBookingsForCustomer(customerId: String): Flow<List<Booking>> = callbackFlow {
+        val query = db.orderByChild("customerId").equalTo(customerId)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { it.getValue(Booking::class.java) }
-                trySend(list.sortedByDescending { it.timestamp })
+                trySend(list.sortedByDescending { it.createdAt })
             }
             override fun onCancelled(error: DatabaseError) {
                 close(error.toException())
@@ -58,6 +59,9 @@ class BookingRepository {
     suspend fun updateBookingStatus(bookingId: String, status: BookingStatus): Result<Unit> {
         return try {
             db.child(bookingId).child("status").setValue(status).await()
+            if (status == BookingStatus.COMPLETED) {
+                // Update worker stats logic would go here
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
