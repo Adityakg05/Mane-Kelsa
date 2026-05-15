@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">ಮನೆ ಕೆಲಸ</string>
+    <string name="welcome_message">ಮನೆ ಕೆಲಸಕ್ಕೆ ಸ್ವಾಗತ</string>
+    <string name="sub_welcome_message">ಸ್ಥಳೀಯ ಸಹಾಯವನ್ನು ಹುಡುಕಿ ಅಥವಾ ನೀಡಿ</string>
+    <string name="find_worker">ಕೆಲಸಗಾರರನ್ನು ಹುಡುಕಿ</string>
+    <string name="register_as_worker">ಕೆಲಸಗಾರರಾಗಿ ನೋಂದಾಯಿಸಿ</string>
+    <string name="worker_dashboard">ಕೆಲಸಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="worker_registration">ಕೆಲಸಗಾರರ ನೋಂದಣಿ</string>
+    <string name="full_name">ಪೂರ್ಣ ಹೆಸರು</string>
+    <string name="skill_category">ಕೌಶಲ್ಯ ವರ್ಗ</string>
+    <string name="locality_area">ಪ್ರದೇಶ / ಸ್ಥಳ</string>
+    <string name="phone_number">ದೂರವಾಣಿ ಸಂಖ್ಯೆ</string>
+    <string name="register_worker_btn">ಕೆಲಸಗಾರರನ್ನು ನೋಂದಾಯಿಸಿ</string>
+    <string name="currently_available">ಈಗ ಲಭ್ಯವಿದೆ</string>
+    <string name="currently_busy">ಈಗ ಬಿಡುವಿಲ್ಲ</string>
+    <string name="work_status">ಕೆಲಸದ ಸ್ಥಿತಿ</string>
+    <string name="dashboard_hint">ನೀವು ಈಗ ಕೆಲಸಕ್ಕೆ ಸಿದ್ಧರಿದ್ದೀರಿ ಎಂದು ನಿವಾಸಿಗಳಿಗೆ ತಿಳಿಸಲು ಸ್ವಿಚ್ ಒತ್ತಿರಿ.</string>
+    <string name="tap_to_change_photo">ಫೋಟೋ ಬದಲಾಯಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="find_workers_title">ಕೆಲಸಗಾರರನ್ನು ಹುಡುಕಿ</string>
+    <string name="no_workers_match">ನಿಮ್ಮ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಯಾವುದೇ ಕೆಲಸಗಾರರು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.</string>
+    <string name="available_only">ಲಭ್ಯವಿರುವವರು ಮಾತ್ರ</string>
+    <string name="all_categories">ಎಲ್ಲವೂ</string>
+    <string name="worker_profile_title">ಕೆಲಸಗಾರರ ಪ್ರೊಫೈಲ್</string>
+    <string name="locality_label">ಸ್ಥಳ</string>
+    <string name="rate_this_worker">ಈ ಕೆಲಸಗಾರರಿಗೆ ರೇಟಿಂಗ್ ನೀಡಿ</string>
+    <string name="call_now">ಈಗಲೇ ಕರೆ ಮಾಡಿ</string>
+    <string name="rate_worker_dialog_title">ಕೆಲಸಗಾರರಿಗೆ ರೇಟಿಂಗ್ ನೀಡಿ</string>
+    <string name="comment_optional">ಅಭಿಪ್ರಾಯ (ಐಚ್ಛಿಕ)</string>
+    <string name="submit_btn">ಸಲ್ಲಿಸು</string>
+    <string name="cancel_btn">ರದ್ದುಮಾಡು</string>
+    <string name="rating_success">ನಿಮ್ಮ ರೇಟಿಂಗ್‌ಗಾಗಿ ಧನ್ಯವಾದಗಳು!</string>
+    <string name="photo_success">ಫೋಟೋ ಯಶಸ್ವಿಯಾಗಿ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ!</string>
+    <string name="busy_status">ಬಿಡುವಿಲ್ಲ</string>
+    <string name="available_status">ಲಭ್ಯವಿದೆ</string>
+</resources>

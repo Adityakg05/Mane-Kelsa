@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Mane Kelsa</string>
+    <string name="welcome_message">Welcome to Mane Kelsa</string>
+    <string name="sub_welcome_message">Find or offer local help</string>
+    <string name="find_worker">Find Workers</string>
+    <string name="register_as_worker">Register as Worker</string>
+    <string name="worker_dashboard">Worker Dashboard</string>
+    <string name="worker_registration">Worker Registration</string>
+    <string name="full_name">Full Name</string>
+    <string name="skill_category">Skill Category</string>
+    <string name="locality_area">Locality / Area</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="register_worker_btn">Register Worker</string>
+    <string name="currently_available">Currently Available</string>
+    <string name="currently_busy">Currently Busy</string>
+    <string name="work_status">Work Status</string>
+    <string name="dashboard_hint">Toggle to let residents know you are ready for work.</string>
+    <string name="tap_to_change_photo">Tap to change photo</string>
+    <string name="find_workers_title">Find Workers</string>
+    <string name="no_workers_match">No workers match your filters.</string>
+    <string name="available_only">Available Only</string>
+    <string name="all_categories">All Categories</string>
+    <string name="worker_profile_title">Worker Profile</string>
+    <string name="locality_label">Locality</string>
+    <string name="rate_this_worker">Rate this worker</string>
+    <string name="call_now">Call Now</string>
+    <string name="rate_worker_dialog_title">Rate Worker</string>
+    <string name="comment_optional">Feedback (Optional)</string>
+    <string name="submit_btn">Submit</string>
+    <string name="cancel_btn">Cancel</string>
+    <string name="rating_success">Thank you for your rating!</string>
+    <string name="photo_success">Photo uploaded successfully!</string>
+    <string name="busy_status">Busy</string>
+    <string name="available_status">Available</string>
+</resources>
